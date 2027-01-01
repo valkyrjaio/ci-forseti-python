@@ -66,6 +66,36 @@ length = VectorInput.optional(case_input.get("length"), VectorInput.integer)
 mode = VectorInput.name(case_input.get("mode"), {"READ": Mode.READ, "WRITE": Mode.WRITE})
 ```
 
+`VectorRunner` runs one case. It gives the input to your consumer, compares the
+result with the case, and gives an `Outcome`. It raises no error for a case that
+does not pass:
+
+```python
+from pathlib import Path
+
+from valkyrja.forseti.vector.code_trees import CodeTrees
+from valkyrja.forseti.vector.vector_input import VectorInput
+from valkyrja.forseti.vector.vector_runner import VectorRunner
+
+runner = VectorRunner(CodeTrees(Path("src"), [Path("tests")]))
+outcome = runner.check(case, lambda case_input: greet(VectorInput.string(case_input)))
+```
+
+`CodeTrees` names your source directory and your test directories. An error of
+Python itself, such as a `ZeroDivisionError`, is a defect of the test when a file
+of the tests raised it, and a result of your code when a file of the source did.
+An argument of a wrong type can raise inside your code, and it then counts as a
+result of your code. `VectorInput` gives each argument the right type.
+
+The result holds only None, booleans, numbers, strings, lists and dicts. Turn any
+other value into one of those, such as a tuple into a list and a case of an enum
+into its name.
+
+- `VectorRunner.any_order(items)` marks a list whose order does not count.
+- `VectorRunner.unsupported(reason)` reports that your code lacks the operation.
+- The second argument of the constructor gives the shared names of a throwable,
+  where they are not the class name.
+
 `VectorParity` checks the repository itself. Each check gives an `Outcome`, and
 it raises nothing for a check that does not pass:
 
