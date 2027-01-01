@@ -123,7 +123,7 @@ wheels = [
 ]
 
 [[package]]
-name = "valkyrja-template-ci-bandit"
+name = "valkyrja-ci-forseti-bandit"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [

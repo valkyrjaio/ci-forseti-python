@@ -123,7 +123,7 @@ wheels = [
 ]
 
 [[package]]
-name = "valkyrja-template-ci-importlinter"
+name = "valkyrja-ci-forseti-importlinter"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
