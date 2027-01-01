@@ -81,7 +81,9 @@ outcome = parity.consumers("container", parity.get_consumed_operations(Path("tes
 Write the operation as a literal string, as the first argument and without its
 name. An operation in a constant or a variable does not count. Where your tests
 load the cases through a function of your own, name that function in
-`_CONSUMER_METHODS` in a subclass of `VectorParity`:
+`_CONSUMER_METHODS` in a subclass of `VectorParity`. The list replaces the default
+one, which holds `get_cases` and `provide_vectors`. Name each of those that your
+tests call too:
 
 ```python
 VectorCases.provide("container.manager.child-container.get-service")
