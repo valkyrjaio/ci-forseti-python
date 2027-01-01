@@ -6,7 +6,6 @@
 # Released under the MIT License. See LICENSE.md for details.
 #
 
-import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, cast
@@ -69,10 +68,7 @@ def test_an_error_that_nothing_raised_belongs_to_no_tree() -> None:
 def test_a_frozen_module_is_in_no_tree(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(SOURCE)
 
-    with pytest.raises(KeyError) as raised:
-        os.environ["ABSENT_VARIABLE"]
-
-    assert CodeTrees(SOURCE, [TESTS]).get_raised_by_tests(raised.value) is True
+    assert CodeTrees(SOURCE, [TESTS]).get_raised_by_tests(get_error_of_file(Path("<frozen os>"))) is True
 
 
 def test_a_directory_that_does_not_exist_is_a_defect() -> None:
