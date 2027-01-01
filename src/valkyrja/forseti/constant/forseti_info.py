@@ -5,3 +5,10 @@
 #
 # Released under the MIT License. See LICENSE.md for details.
 #
+
+from typing import Final
+
+
+class ForsetiInfo:
+    VERSION: Final[str] = "27.0.0"
+    VERSION_BUILD_DATE_TIME: Final[str] = "January 1 2027 14:00:00 MST"
