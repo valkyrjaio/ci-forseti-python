@@ -20,6 +20,7 @@ EXCLUDED=(
     '*.yml'
     '*.toml'
     '*.lock'
+    '*.json'
     '*.gitattributes'
     '*.editorconfig'
     '*.gitignore'

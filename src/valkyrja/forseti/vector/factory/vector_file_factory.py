@@ -88,14 +88,18 @@ class VectorFileFactory:
     ) -> VectorCase:
         cls._validate_case_keys(operation, case_id, case)
 
+        throws = cls._get_throws(operation, case_id, case)
+        message = cls._get_message(operation, case_id, case)
+        fails = cls._get_fails(operation, case_id, case)
+
         return VectorCase(
             id=case_id,
             component=operation.partition(".")[0],
             input=case.get("input"),
             expect=case.get("expect"),
-            throws=cls._get_throws(operation, case_id, case),
-            message=cls._get_message(operation, case_id, case),
-            fails=cls._get_fails(operation, case_id, case),
+            throws=throws,
+            message=message,
+            fails=fails,
             compare=compare,
             declared=declared,
         )

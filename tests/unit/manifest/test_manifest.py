@@ -64,6 +64,7 @@ def test_the_file_is_read_once(tmp_path: Path) -> None:
         pytest.param(
             {"vectors": PIN, "components": [], "unbuiltProviders": None}, UNBUILT_PROVIDERS, id="null-unbuilt-providers"
         ),
+        pytest.param({"vectors": "a"}, "`vectors` must be a full commit SHA", id="the-pin-before-the-components"),
         pytest.param({"pin": "a"}, "it holds the unknown key `pin`", id="an-unknown-key-before-the-pin"),
     ],
 )

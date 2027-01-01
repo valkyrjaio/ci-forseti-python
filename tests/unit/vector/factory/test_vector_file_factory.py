@@ -62,6 +62,16 @@ def test_a_file_of_every_port() -> None:
             "`fails` of the case `a` must be `true`",
             id="a-number-that-equals-true",
         ),
+        pytest.param(
+            {"cases": [{"id": "a", "throws": 1, "message": 2}]},
+            "`throws` of the case `a` must be a string",
+            id="the-throws-before-the-message",
+        ),
+        pytest.param(
+            {"cases": [{"id": "a", "fails": 1, "message": "b"}]},
+            "`message` of the case `a` must be a string beside `throws`",
+            id="the-message-before-the-fails",
+        ),
     ],
 )
 def test_an_invalid_map(data: dict[str, object], reason: str) -> None:

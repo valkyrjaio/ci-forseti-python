@@ -118,3 +118,18 @@ def test_a_parent_that_does_not_exist() -> None:
 def test_a_source_that_is_not_a_file(tmp_path: Path) -> None:
     with pytest.raises(VectorDefectException, match="Cannot copy `"):
         TemporaryCopy.create(Path(tempfile.gettempdir()), tmp_path)
+
+
+def test_remove_never_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    def fail(path: Path) -> None:
+        raise OSError(str(path))
+
+    copy = TemporaryCopy.create(SOURCE, tmp_path)
+
+    with monkeypatch.context() as context:
+        context.setattr(Path, "unlink", fail)
+        context.setattr(Path, "rmdir", fail)
+
+        TemporaryCopy.remove(copy)
+
+    assert copy.exists()

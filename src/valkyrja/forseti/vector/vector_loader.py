@@ -36,7 +36,8 @@ class VectorLoader:
 
     def get_fixture(self, component: str, fixture: str) -> Path:
         """Get the path of a fixture file or directory of a component, for a test that only reads it."""
-        path = self._checkout.get_path() / "component" / component / "fixtures" / fixture
+        # The `/` operator drops the checkout when the fixture starts with a slash.
+        path = Path(f"{self._checkout.get_path()}/component/{component}/fixtures/{fixture}")
 
         if not path.exists():
             raise VectorDefectException(f"The fixture `{fixture}` of the component `{component}` does not exist")
