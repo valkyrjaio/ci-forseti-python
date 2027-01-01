@@ -95,7 +95,7 @@ def test_get_fixture_rejects_a_missing_fixture(tmp_path: Path) -> None:
     assert str(raised.value) == "The fixture `absent` of the component `sample` does not exist"
 
 
-def test_a_fixture_never_leaves_the_checkout(tmp_path: Path) -> None:
+def test_an_absolute_fixture_does_not_exist(tmp_path: Path) -> None:
     loader = get_loader(tmp_path, {"components": []}, VALID)
 
     with pytest.raises(VectorDefectException, match="does not exist"):
