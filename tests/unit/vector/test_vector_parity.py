@@ -7,6 +7,7 @@
 #
 
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -131,9 +132,11 @@ def test_a_file_that_is_not_python_is_a_defect(tmp_path: Path, content: bytes) -
     assert str(raised.value) == f"Cannot read `{tmp_path}/test_a.py`: it is not valid Python"
 
 
-def test_a_file_that_cannot_be_read_is_a_defect(tmp_path: Path) -> None:
+def test_a_file_that_cannot_be_read_is_a_defect(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     file = tmp_path / "test_a.py"
-    file.symlink_to(tmp_path / "absent")
+    file.touch()
+    # No file mode stops root, so the read itself fails.
+    monkeypatch.setattr(Path, "read_bytes", Mock(side_effect=PermissionError))
 
     with pytest.raises(VectorDefectException) as raised:
         create_parity().get_consumed_operations(tmp_path)
