@@ -22,6 +22,9 @@ from valkyrja.forseti.vector.vector_input import VectorInput
 from valkyrja.forseti.vector.vector_loader import VectorLoader
 from valkyrja.forseti.vector.vector_reporter import VectorReporter
 
+# A skip that escapes from a test only skips the test, so each test catches both.
+REPORTS = (pytest.fail.Exception, pytest.skip.Exception)
+
 REPORTER = VectorReporter(
     VectorLoader(
         Checkout(HarnessVectorFixture.get_path("checkouts/valid")),
@@ -51,9 +54,10 @@ def test_vector(case: VectorCase) -> None:
 def test_a_wrong_result_fails_the_test() -> None:
     mark = REPORTER.provide_vectors("sample.greeter.greet")
 
-    with pytest.raises(pytest.fail.Exception) as raised:
+    with pytest.raises(REPORTS) as raised:
         REPORTER.assert_vector(mark.args[1][0].values[0], lambda _: 1)
 
+    assert raised.type is pytest.fail.Exception
     assert str(raised.value).endswith("Actual: 1")
 
 
@@ -67,16 +71,17 @@ def test_a_wrong_result_fails_the_test() -> None:
     ],
 )
 def test_the_report_of_an_outcome_that_is_no_pass(status: OutcomeStatus, report: type[BaseException]) -> None:
-    with pytest.raises(report) as raised:
+    with pytest.raises(REPORTS) as raised:
         VectorReporter.assert_outcome(Outcome(status, "The reason"))
 
+    assert raised.type is report
     assert str(raised.value) == "The reason"
 
 
 def test_each_row_has_the_id_of_its_case() -> None:
-    mark = REPORTER.provide_vectors("sample.greeter.describe")
+    mark = REPORTER.provide_vectors("sample.greeter.greet")
+    ids = [row.id for row in mark.args[1]]
 
     assert mark.args[0] == "case"
-    assert [(row.id, row.values[0].case_id) for row in mark.args[1]] == [
-        ("a-case-with-no-input", "a-case-with-no-input")
-    ]
+    assert len(ids) > 1
+    assert ids == [row.values[0].case_id for row in mark.args[1]]
