@@ -52,6 +52,23 @@ for case in loader.get_cases("container.manager.child-container.get-service"):
     ...  # case.input, and one of case.expect, case.throws and case.fails
 ```
 
+`VectorParity` checks that the checkout is at the pinned revision, with no
+local change. It gives an `Outcome`, and it raises nothing for a check that does
+not pass:
+
+```python
+from pathlib import Path
+
+from valkyrja.forseti.checkout.checkout import Checkout
+from valkyrja.forseti.manifest.manifest import Manifest
+from valkyrja.forseti.vector.vector_parity import VectorParity
+
+parity = VectorParity(Checkout.from_environment(), Manifest(Path("parity.json")))
+outcome = parity.pinned_revision()
+
+# outcome.status is an OutcomeStatus, and outcome.message gives the reason
+```
+
 A `VectorDefectException` reports a manifest, a checkout or a vector file that
 is not valid. [`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
 
