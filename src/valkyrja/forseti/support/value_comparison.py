@@ -6,7 +6,6 @@
 # Released under the MIT License. See LICENSE.md for details.
 #
 
-from valkyrja.forseti.support.value_text import ValueText
 from valkyrja.forseti.vector.data.any_order_list import AnyOrderList
 
 
@@ -40,20 +39,28 @@ class ValueComparison:
             return actual
 
         return {
-            key: cls.get_subset(expected[ValueText.from_key(key)], item)
+            key: cls.get_subset(expected[text], item)
             for key, item in actual.items()
-            if ValueText.from_key(key) in expected
+            if (text := cls._get_key(key)) in expected
         }
 
     @classmethod
     def _is_equal_map(cls, expected: dict[str, object], actual: dict[object, object]) -> bool:
-        items = {ValueText.from_key(key): item for key, item in actual.items()}
+        items = {cls._get_key(key): item for key, item in actual.items()}
 
         return (
             len(actual) == len(expected)
             and items.keys() == expected.keys()
             and all(cls.is_equal(item, items[key]) for key, item in expected.items())
         )
+
+    @classmethod
+    def _get_key(cls, key: object) -> str | None:
+        """Get the text that the key of a map compares as, or None for a key that is no text and no integer."""
+        if type(key) is int:
+            return str(key)
+
+        return key if type(key) is str else None
 
     @classmethod
     def _is_equal_in_any_order(cls, expected: object, actual: list[object]) -> bool:

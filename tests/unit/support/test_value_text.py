@@ -7,6 +7,7 @@
 #
 
 import math
+from collections import OrderedDict
 from enum import StrEnum
 
 import pytest
@@ -41,7 +42,9 @@ class TextFixture(StrEnum):
         pytest.param(math.inf, "<float>", id="an-endless-number"),
         pytest.param({"a": object()}, '{"a":<object>}', id="an-object"),
         pytest.param([TextFixture.A], "[<TextFixture>]", id="an-enum-case"),
+        pytest.param({TextFixture.A: 1}, '{"<TextFixture>":1}', id="a-key-that-is-an-enum-case"),
         pytest.param((1,), "<tuple>", id="a-tuple"),
+        pytest.param(OrderedDict(a=1), "<OrderedDict>", id="another-class-of-map"),
         pytest.param(AnyOrderList([2, 1]), "[2,1]", id="a-marked-list"),
     ],
 )

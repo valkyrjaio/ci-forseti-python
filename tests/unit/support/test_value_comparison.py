@@ -7,7 +7,8 @@
 #
 
 import math
-from enum import IntEnum
+from collections import OrderedDict
+from enum import IntEnum, StrEnum
 
 import pytest
 
@@ -21,6 +22,12 @@ class NumberFixture(IntEnum):
     """An enum whose cases are numbers."""
 
     ONE = 1
+
+
+class TextFixture(StrEnum):
+    """An enum whose cases are texts."""
+
+    A = "a"
 
 
 @pytest.mark.parametrize(
@@ -53,6 +60,13 @@ def test_equal_values(expected: object, actual: object) -> None:
         pytest.param(None, False, id="null-and-false"),
         pytest.param(None, [], id="null-and-an-empty-list"),
         pytest.param([], None, id="an-empty-list-and-null"),
+        pytest.param("a", "b", id="two-strings"),
+        pytest.param(True, False, id="two-booleans"),
+        pytest.param([], {"a": 1}, id="an-empty-list-and-a-map"),
+        pytest.param({}, [1], id="an-empty-map-and-a-list"),
+        pytest.param({"null": 1}, {None: 1}, id="a-key-that-is-no-text"),
+        pytest.param({"a": 1}, {TextFixture.A: 1}, id="a-key-that-is-an-enum-case"),
+        pytest.param({"a": 1}, OrderedDict(a=1), id="a-map-and-another-class-of-map"),
         pytest.param(1, "1", id="a-number-and-its-text"),
         pytest.param(1, True, id="a-number-and-a-boolean"),
         pytest.param(False, 0, id="a-boolean-and-a-number"),
@@ -89,6 +103,7 @@ def test_other_values(expected: object, actual: object) -> None:
         ),
         pytest.param({"a": None, "b": 1}, {"b": None}, {"b": None}, id="a-missing-key"),
         pytest.param({"7": 1}, {7: 2, 8: 3}, {7: 2}, id="an-integer-key"),
+        pytest.param({"7": {"a": 1}}, {7: {"a": 2, "b": 3}}, {7: {"a": 2}}, id="a-map-under-an-integer-key"),
         pytest.param({"a": [1]}, {"a": [1, 2]}, {"a": [1, 2]}, id="a-list"),
         pytest.param([{"a": 1}], [{"a": 1, "b": 2}], [{"a": 1, "b": 2}], id="a-map-inside-a-list"),
         pytest.param({"a": {}}, {"a": {"b": 1}}, {"a": {"b": 1}}, id="an-empty-map"),
