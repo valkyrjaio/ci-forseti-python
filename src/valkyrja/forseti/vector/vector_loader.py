@@ -44,6 +44,51 @@ class VectorLoader:
 
         return path
 
+    def get_known_components(self) -> list[str]:
+        """Get each component that has a `vectors/` directory, in order."""
+        directory = self._checkout.get_path() / "component"
+
+        return [name for name in self._get_names(directory) if (directory / name / "vectors").is_dir()]
+
+    def get_unknown_adapters(self) -> list[str]:
+        """Get each declared adapter that no vector file of its component names, as `component.name`, in order."""
+        known = self.get_known_components()
+        unknown: list[str] = []
+
+        for component in self._manifest.get_components_with_adapters():
+            adapters = self._get_adapters(component) if component in known else set()
+            declared = self._manifest.get_declared_adapters(component)
+
+            unknown.extend(f"{component}.{adapter}" for adapter in declared if adapter not in adapters)
+
+        return sorted(unknown)
+
+    def get_operations(self, component: str) -> list[str]:
+        """Get the operations of one component that the port consumes, in order."""
+        declared = (None, *self._manifest.get_declared_adapters(component))
+
+        return [
+            operation
+            for operation in self._get_all_operations(component)
+            if self._get_file(operation).adapter in declared
+        ]
+
+    def _get_adapters(self, component: str) -> set[str | None]:
+        return {self._get_file(operation).adapter for operation in self._get_all_operations(component)}
+
+    def _get_all_operations(self, component: str) -> list[str]:
+        directory = self._checkout.get_path() / "component" / component / "vectors"
+        names = [name for name in self._get_names(directory) if name.endswith(".json")]
+
+        # The extension changes the order of `all.json` and `all-by.json`.
+        return sorted(f"{component}.{name.removesuffix('.json')}" for name in names)
+
+    def _get_names(self, directory: Path) -> list[str]:
+        try:
+            return sorted(path.name for path in directory.iterdir())
+        except OSError as error:
+            raise VectorDefectException(f"Cannot read `{directory}`: it is not a readable directory") from error
+
     def _get_file(self, operation: str) -> VectorFile:
         declared = operation.partition(".")[0] in self._manifest.get_declared_components()
 

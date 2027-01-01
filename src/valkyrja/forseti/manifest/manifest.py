@@ -34,6 +34,10 @@ class Manifest:
         """Get the adapters that the manifest declares for a component."""
         return self._data.adapters.get(component, ())
 
+    def get_components_with_adapters(self) -> tuple[str, ...]:
+        """Get the components for which the manifest declares adapters."""
+        return tuple(self._data.adapters)
+
     def get_unbuilt_providers(self) -> tuple[str, ...]:
         """Get the providers that the manifest lists as not built."""
         return self._data.unbuilt_providers
