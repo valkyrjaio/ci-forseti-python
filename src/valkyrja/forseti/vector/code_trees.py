@@ -19,7 +19,7 @@ class CodeTrees:
         self._tests = [self._get_directory(directory) for directory in tests]
         self._harness = [Path(__file__).resolve().parent.parent]
 
-    def is_raised_by_tests(self, error: BaseException) -> bool | None:
+    def get_raised_by_tests(self, error: BaseException) -> bool | None:
         """Check whether the tests raised an error, or get None when no frame is in a tree."""
         for file in self._get_files(error):
             if self._is_in(file, self._harness):

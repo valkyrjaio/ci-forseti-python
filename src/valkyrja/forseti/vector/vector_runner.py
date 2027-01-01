@@ -120,7 +120,7 @@ class VectorRunner:
         if not self._is_native(cause):
             return False
 
-        raised_by_tests = self._trees.is_raised_by_tests(cause)
+        raised_by_tests = self._trees.get_raised_by_tests(cause)
 
         # A cause of an unknown origin leaves the decision to the throwable that wraps it.
         return cause is throwable if raised_by_tests is None else raised_by_tests
@@ -141,15 +141,14 @@ class VectorRunner:
         while causes:
             cause = causes.pop(0)
 
-            # An error can be its own cause.
-            if cause is None or cause in chain:
+            # An error can be its own cause, and two errors can be equal.
+            if cause is None or any(cause is seen for seen in chain):
                 continue
 
             chain.append(cause)
             causes.append(cause.__cause__)
 
-            # Python links each error that an `except` block raises to the error that the block caught. A test reports
-            # a missing operation from such a block, and the caught error is no defect then.
+            # A test can report a missing operation from an `except` block, and the caught error is no defect then.
             if not isinstance(cause, VectorFailureException):
                 causes.append(cause.__context__)
 

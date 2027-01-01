@@ -8,6 +8,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,32 @@ def raise_from_itself(value: object) -> None:
     raise error from error
 
 
+@dataclass
+class EqualExceptionFixture(Exception):
+    """A throwable that equals each other one of its class."""
+
+
+def wrap_in_equal_errors(value: object) -> None:
+    try:
+        try:
+            raise RuntimeError("a")
+        except RuntimeError as error:
+            raise EqualExceptionFixture from error
+    except EqualExceptionFixture as error:
+        raise EqualExceptionFixture from error
+
+
+def raise_from_stored_error(value: object) -> None:
+    stored: list[RuntimeError] = []
+
+    try:
+        raise RuntimeError("a")
+    except RuntimeError as error:
+        stored.append(error)
+
+    raise SampleFirstExceptionFixture from stored[0]
+
+
 def report_missing_class(value: object) -> None:
     try:
         raise ImportError("a")
@@ -122,6 +149,10 @@ DEFECT = Outcome(OutcomeStatus.DEFECT, "The test itself failed, not the operatio
         pytest.param(None, replace_native, "SampleFirstExceptionFixture", DEFECT, id="a-defect-that-a-raise-replaces"),
         pytest.param(None, hide_native, "SampleFirstExceptionFixture", DEFECT, id="a-defect-that-a-raise-hides"),
         pytest.param(None, replace_two, "SampleFirstExceptionFixture", DEFECT, id="a-defect-beside-another-cause"),
+        pytest.param(None, wrap_in_equal_errors, "EqualExceptionFixture", DEFECT, id="a-defect-behind-equal-errors"),
+        pytest.param(
+            None, raise_from_stored_error, "SampleFirstExceptionFixture", DEFECT, id="a-defect-that-is-only-the-cause"
+        ),
         pytest.param(
             None,
             decode_invalid_json,

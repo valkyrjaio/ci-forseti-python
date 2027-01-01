@@ -9,6 +9,7 @@
 import os
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
@@ -32,29 +33,30 @@ HARNESS = TESTS.parents[2] / "src"
     ],
 )
 def test_the_innermost_frame_in_a_tree_decides(source: Path, tests: list[Path], raised: bool | None) -> None:
-    assert CodeTrees(source, tests).is_raised_by_tests(get_source_error()) is raised
+    assert CodeTrees(source, tests).get_raised_by_tests(get_source_error()) is raised
 
 
 def test_an_error_of_the_standard_library_belongs_to_its_caller() -> None:
     with pytest.raises(ValueError) as error:
         Path("a").relative_to("b")
 
-    assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(error.value) is True
+    assert CodeTrees(SOURCE, [TESTS]).get_raised_by_tests(error.value) is True
 
 
 def test_an_error_that_a_library_catches_belongs_to_the_caller_of_the_library() -> None:
-    library: dict[str, Callable[[], BaseException]] = {}
-    exec(
-        compile("def catch():\n try:\n  1 / 0\n except Exception as error:\n  return error", "/lib.py", "exec"), library
+    library = get_function(
+        Path("/library.py"), "def call():\n try:\n  1 / 0\n except Exception as error:\n  return error"
     )
+    source = get_function(SOURCE / "source.py", "def call():\n return library()", library=library)
 
-    error = library["catch"]()
+    trees = CodeTrees(SOURCE, [TESTS])
 
-    assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(error) is True
+    assert trees.get_raised_by_tests(library()) is True
+    assert trees.get_raised_by_tests(source()) is False
 
 
 def test_an_error_that_nothing_raised_belongs_to_no_tree() -> None:
-    assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(RuntimeError()) is None
+    assert CodeTrees(SOURCE, [TESTS]).get_raised_by_tests(RuntimeError()) is None
 
 
 def test_a_frozen_module_is_in_no_tree(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -63,7 +65,7 @@ def test_a_frozen_module_is_in_no_tree(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(KeyError) as raised:
         os.environ["ABSENT_VARIABLE"]
 
-    assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(raised.value) is True
+    assert CodeTrees(SOURCE, [TESTS]).get_raised_by_tests(raised.value) is True
 
 
 def test_a_directory_that_does_not_exist_is_a_defect() -> None:
@@ -79,21 +81,21 @@ def test_a_directory_whose_name_starts_the_same_is_another_tree(tmp_path: Path) 
 
     error = get_error_of_file(tmp_path / "ab" / "one.py")
 
-    assert CodeTrees(tmp_path / "a", []).is_raised_by_tests(error) is None
-    assert CodeTrees(tmp_path / "ab", []).is_raised_by_tests(error) is False
+    assert CodeTrees(tmp_path / "a", []).get_raised_by_tests(error) is None
+    assert CodeTrees(tmp_path / "ab", []).get_raised_by_tests(error) is False
 
 
 def test_a_frame_of_the_harness_belongs_to_no_tree() -> None:
     error = get_error_of_file(HARNESS / "valkyrja" / "forseti" / "vector" / "vector_loader.py")
 
-    assert CodeTrees(HARNESS, [HARNESS]).is_raised_by_tests(error) is None
+    assert CodeTrees(HARNESS, [HARNESS]).get_raised_by_tests(error) is None
 
 
 def test_a_tree_can_be_a_symbolic_link(tmp_path: Path) -> None:
     link = tmp_path / "source"
     link.symlink_to(SOURCE, target_is_directory=True)
 
-    assert CodeTrees(link, []).is_raised_by_tests(get_source_error()) is False
+    assert CodeTrees(link, []).get_raised_by_tests(get_source_error()) is False
 
 
 def get_source_error() -> BaseException:
@@ -101,6 +103,14 @@ def get_source_error() -> BaseException:
         SampleErrorFixture.throw()
 
     return raised.value
+
+
+def get_function(file: Path, code: str, **names: object) -> Callable[[], BaseException]:
+    """Get the function `call` of code with the name of a file."""
+    scope: dict[str, Any] = dict(names)
+    exec(compile(code, str(file), "exec"), scope)
+
+    return cast("Callable[[], BaseException]", scope["call"])
 
 
 def get_error_of_file(file: Path) -> BaseException:
