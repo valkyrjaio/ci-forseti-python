@@ -6,8 +6,11 @@
 # Released under the MIT License. See LICENSE.md for details.
 #
 
+import ast
 import os
 from collections.abc import Callable, Collection, Mapping
+from pathlib import Path
+from typing import ClassVar
 
 from valkyrja.forseti.checkout.checkout import Checkout
 from valkyrja.forseti.manifest.manifest import Manifest
@@ -19,6 +22,9 @@ from valkyrja.forseti.vector.vector_loader import VectorLoader
 
 
 class VectorParity:
+    # The method of the loader and the method of the reporter that take an operation.
+    _CONSUMER_METHODS: ClassVar[tuple[str, ...]] = ("get_cases", "provide_vectors")
+
     def __init__(self, checkout: Checkout, manifest: Manifest, environment: Mapping[str, str] | None = None) -> None:
         self._checkout = checkout
         self._manifest = manifest
@@ -46,6 +52,47 @@ class VectorParity:
     def consumers(self, component: str, consumed: Collection[str]) -> Outcome:
         """Check that the tests consume each operation of a component."""
         return self._get_outcome(lambda: self._compare_consumers(component, consumed))
+
+    def get_consumed_operations(self, directory: Path) -> list[str]:
+        """Get the operations that the Python files of a test tree take from the loader or the reporter, in order."""
+        files = self._get_source_files(directory)
+
+        return sorted({operation for file in files for operation in self._get_operations_of_file(file)})
+
+    def _get_source_files(self, directory: Path) -> list[Path]:
+        try:
+            paths = list(directory.iterdir())
+        except OSError as error:
+            raise VectorDefectException(f"Cannot read `{directory}`: it is not a readable directory") from error
+
+        files: list[Path] = []
+
+        for path in paths:
+            if path.is_dir():
+                files.extend(self._get_source_files(path))
+            elif path.suffix == ".py":
+                files.append(path)
+
+        return files
+
+    def _get_operations_of_file(self, file: Path) -> list[str]:
+        try:
+            tree = ast.parse(file.read_bytes())
+        except OSError as error:
+            raise VectorDefectException(f"Cannot read `{file}`: it is not a readable file") from error
+        except SyntaxError as error:
+            raise VectorDefectException(f"Cannot read `{file}`: it is not valid Python") from error
+
+        operations: list[str] = []
+
+        for node in ast.walk(tree):
+            match node:
+                case ast.Call(
+                    func=ast.Name(id=name) | ast.Attribute(attr=name), args=[ast.Constant(value=str(operation)), *_]
+                ) if name in self._CONSUMER_METHODS:
+                    operations.append(operation)
+
+        return operations
 
     def _get_outcome(self, check: Callable[[], Outcome]) -> Outcome:
         try:

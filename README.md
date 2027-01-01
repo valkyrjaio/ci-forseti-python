@@ -60,7 +60,8 @@ it raises nothing for a check that does not pass:
 - `known_components()` and `known_adapters()`: Forseti has vectors for each
   component and each adapter that `parity.json` declares.
 - `consumers()`: the tests use each operation of a component. It takes the
-  operations that the tests use.
+  operations that the tests use, and `get_consumed_operations()` reads them from
+  the source of the tests.
 
 ```python
 from pathlib import Path
@@ -73,10 +74,28 @@ parity = VectorParity(Checkout.from_environment(), Manifest(Path("parity.json"))
 outcome = parity.pinned_revision()
 
 # outcome.status is an OutcomeStatus, and outcome.message gives the reason
+
+outcome = parity.consumers("container", parity.get_consumed_operations(Path("tests")))
+```
+
+Write the operation as a literal string, as the first argument and without its
+name. An operation in a constant or a variable does not count. Where your tests
+load the cases through a function of your own, name that function in
+`_CONSUMER_METHODS` in a subclass of `VectorParity`. The list replaces the default
+one, which holds `get_cases` and `provide_vectors`. Name each of those that your
+tests call too:
+
+```python
+VectorCases.provide("container.manager.child-container.get-service")
+
+
+class AppVectorParity(VectorParity):
+    _CONSUMER_METHODS = ("provide",)
 ```
 
 A `VectorDefectException` reports a manifest, a checkout or a vector file that
-is not valid. [`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
+is not valid, and a test file that cannot be read.
+[`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
 
 ## Running the CI Tools
 
