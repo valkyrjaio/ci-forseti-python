@@ -41,5 +41,5 @@ class VectorReporter:
             case OutcomeStatus.GAP | OutcomeStatus.SKIP:
                 pytest.skip(outcome.message)
             case _:
-                # The traceback of a failure names the harness, and the message names the values.
+                # The traceback shows the harness only, and the message says what went wrong.
                 pytest.fail(outcome.message, pytrace=False)
