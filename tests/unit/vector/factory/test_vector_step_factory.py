@@ -30,6 +30,10 @@ def test_the_default_of_each_key(on: str | None) -> None:
         pytest.param([{"call": "a"}, {"args": []}], "Step 1 has no `call`", id="a-step-with-no-call"),
         pytest.param([{"call": "a", "argument": 1}], "Step 0 holds the unknown key `argument`", id="an-unknown-key"),
         pytest.param(["a"], 'The test reads a map, and the vector holds "a"', id="a-step-that-is-no-map"),
+        pytest.param([{"call": "a", "args": "b"}], 'The test reads a list, and the vector holds "b"', id="other-args"),
+        pytest.param(
+            [{"call": "a", "catches": 1}], "The test reads a boolean, and the vector holds 1", id="another-catches"
+        ),
         pytest.param(None, "The test reads a list, and the vector holds null", id="an-input-that-holds-no-list"),
     ],
 )

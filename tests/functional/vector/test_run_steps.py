@@ -6,6 +6,7 @@
 # Released under the MIT License. See LICENSE.md for details.
 #
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -23,11 +24,11 @@ CASES = HarnessVectorFixture.provide("run-steps")
 RUNNER = SampleFixture.get_runner(CodeTrees(Path(__file__).parents[2] / "fixtures" / "source", [Path(__file__).parent]))
 
 
+@dataclass
 class ObjectFixture:
-    """An object that a step returns."""
+    """An object that a step returns, which equals each other one with its label."""
 
-    def __init__(self, label: str) -> None:
-        self.label = label
+    label: str
 
 
 class ScriptedFixture:

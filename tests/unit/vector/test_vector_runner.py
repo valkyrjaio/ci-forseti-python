@@ -18,6 +18,7 @@ from tests.fixtures.source.sample_first_exception_fixture import SampleFirstExce
 from valkyrja.forseti.outcome.data.outcome import Outcome
 from valkyrja.forseti.outcome.enum.outcome_status import OutcomeStatus
 from valkyrja.forseti.throwable.exception.vector_defect_exception import VectorDefectException
+from valkyrja.forseti.throwable.exception.vector_failure_exception import VectorFailureException
 from valkyrja.forseti.vector.code_trees import CodeTrees
 from valkyrja.forseti.vector.data.any_order_list import AnyOrderList
 from valkyrja.forseti.vector.data.vector_case import VectorCase
@@ -229,6 +230,32 @@ def test_a_same_step_names_two_earlier_steps(args: list[object], message: str) -
         VectorRunner(TREES).run_steps([{"call": "a"}, {"call": "same", "args": args}], lambda _: 1)
 
     assert str(raised.value) == message
+
+
+def test_a_step_runs_on_the_parent_unless_it_names_an_object() -> None:
+    steps = [{"call": "a"}, {"call": "a", "on": "b"}]
+
+    assert VectorRunner(TREES).run_steps(steps, lambda step: step.on) == ["parent", "b"]
+
+
+def test_the_result_of_a_same_step_has_no_projection() -> None:
+    steps = [{"call": "a"}, {"call": "same", "args": [0, 0]}]
+
+    assert VectorRunner(TREES).run_steps(steps, lambda _: 1, lambda step, result: "b") == ["b", True]
+
+
+def test_a_step_that_throws_before_the_last_one_names_the_throwable() -> None:
+    with pytest.raises(VectorFailureException) as raised:
+        VectorRunner(TREES).run_steps([{"call": "b"}, {"call": "b"}], throw_sample)
+
+    assert str(raised.value) == "Step 0 `b` threw before the last step: `SampleFirstExceptionFixture`: a"
+
+
+def test_a_missing_operation_leaves_the_steps_unchanged() -> None:
+    with pytest.raises(VectorFailureException) as raised:
+        VectorRunner(TREES).run_steps([{"call": "a"}, {"call": "a"}], report_missing_class)
+
+    assert str(raised.value) == "This port does not implement the operation: no class"
 
 
 def test_a_nested_step_does_not_catch_a_defect() -> None:
