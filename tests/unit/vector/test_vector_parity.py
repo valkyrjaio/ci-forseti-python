@@ -65,6 +65,13 @@ def test_the_process_says_whether_the_check_runs_in_ci(monkeypatch: pytest.Monke
     assert parity.pinned_revision().status is OutcomeStatus.SKIP
 
 
+def test_an_empty_environment_does_not_read_the_process(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("CI", "1")
+    manifest = Manifest(HarnessVectorFixture.get_path("manifests/declared.json"))
+
+    assert VectorParity(Checkout(tmp_path), manifest, {}).pinned_revision().status is OutcomeStatus.SKIP
+
+
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
