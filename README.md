@@ -110,7 +110,9 @@ counter = Counter()
 def run_step(step: VectorStep) -> object:
     match step.call:
         case "add":
-            return counter.add(VectorInput.integer(step.args[0]))
+            counter.add(VectorInput.integer(step.args[0]))
+
+            return None
         case "total":
             return counter.get_total()
         case _:
