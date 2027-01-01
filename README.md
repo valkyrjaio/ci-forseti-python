@@ -128,6 +128,36 @@ outcome = runner.check(
 A third argument turns the raw result of a step into neutral data.
 `run_nested_steps()` runs the steps that an argument of a call holds.
 
+`VectorReporter` connects the cases to pytest. `provide_vectors()` runs a test once
+for each case of an operation, and `assert_vector()` checks one case:
+
+```python
+from pathlib import Path
+
+from valkyrja.forseti.checkout.checkout import Checkout
+from valkyrja.forseti.manifest.manifest import Manifest
+from valkyrja.forseti.vector.code_trees import CodeTrees
+from valkyrja.forseti.vector.data.vector_case import VectorCase
+from valkyrja.forseti.vector.vector_input import VectorInput
+from valkyrja.forseti.vector.vector_loader import VectorLoader
+from valkyrja.forseti.vector.vector_reporter import VectorReporter
+from valkyrja.forseti.vector.vector_runner import VectorRunner
+
+reporter = VectorReporter(
+    VectorLoader(Checkout.from_environment(), Manifest(Path("parity.json"))),
+    VectorRunner(CodeTrees(Path("src"), [Path("tests")])),
+)
+
+
+@reporter.provide_vectors("sample.greeter.greet")
+def test_greet(case: VectorCase) -> None:
+    reporter.assert_vector(case, lambda case_input: greet(VectorInput.string(case_input)))
+```
+
+Name the parameter of the test `case`, because each case has that name. A gap and a
+skip mark the test as skipped. A failure and a defect fail it. `assert_outcome()`
+reports an outcome of `VectorParity` in the same way.
+
 `VectorParity` checks the repository itself. Each check gives an `Outcome`, and
 it raises nothing for a check that does not pass:
 
