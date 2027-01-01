@@ -17,8 +17,9 @@ vectors.
 
 ## Installation
 
-The first version of this package is 27.0.0. Its work lands on the
-[`master`][master url] branch.
+```sh
+uv add --dev valkyrja-ci-forseti
+```
 
 ## Running the CI Tools
 
@@ -58,7 +59,6 @@ This package is open-source software licensed under the
 [MIT license][MIT license url]. See [`LICENSE.md`](./LICENSE.md).
 
 [forseti url]: https://github.com/valkyrjaio/forseti
-[master url]: https://github.com/valkyrjaio/ci-forseti-python/tree/master
 [poe url]: https://poethepoet.natn.io/
 [vocabulary url]: https://github.com/valkyrjaio/.github/blob/26.x/VOCABULARY.md
 [contributing url]: https://github.com/valkyrjaio/.github/blob/26.x/CONTRIBUTING.md

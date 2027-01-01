@@ -52,7 +52,7 @@ cmd = "uv run -q --project .github/ci/importlinter lint-imports --config .github
 env = { PYTHONPATH = "src" }
 
 [tool.poe.tasks.ci]
-help = "Run the full CI gate (see architecture/python/AGENTS.md)"
+help = "Run the full CI gate (see architecture/language/python/AGENTS.md)"
 sequence = [
     { ref = "copyright-header-check" },
     { ref = "ruff-format-check" },
