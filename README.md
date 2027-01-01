@@ -53,8 +53,8 @@ for case in loader.get_cases("container.manager.child-container.get-service"):
 ```
 
 `VectorInput` reads each value of an input as the type that the test needs. A
-value of another type is a defect of the test, so a vector that changes its
-shape never passes by accident:
+value of another type is a defect of the test. `optional` gives None for null,
+and for a key that the input does not hold:
 
 ```python
 from valkyrja.forseti.vector.vector_input import VectorInput
