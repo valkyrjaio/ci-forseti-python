@@ -213,7 +213,7 @@ wheels = [
 ]
 
 [[package]]
-name = "valkyrja-template-ci-mypy"
+name = "valkyrja-ci-forseti-mypy"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [

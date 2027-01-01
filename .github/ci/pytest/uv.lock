@@ -155,7 +155,7 @@ wheels = [
 ]
 
 [[package]]
-name = "valkyrja-template-ci-pytest"
+name = "valkyrja-ci-forseti-pytest"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [

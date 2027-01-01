@@ -59,8 +59,8 @@ wheels = [
 ]
 
 [[package]]
-name = "valkyrja-template"
-version = "26.0.44"
+name = "valkyrja-ci-forseti"
+version = "27.0.0"
 source = { editable = "." }
 
 [package.dev-dependencies]

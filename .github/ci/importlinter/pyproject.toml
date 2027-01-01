@@ -1,5 +1,5 @@
 [project]
-name = "valkyrja-template-ci-importlinter"
+name = "valkyrja-ci-forseti-importlinter"
 version = "0.0.0"
 requires-python = ">=3.14"
 dependencies = ["import-linter>=2.18,<3"]
@@ -9,14 +9,14 @@ dependencies = ["import-linter>=2.18,<3"]
 package = false
 
 # import-linter enforces module boundaries. The root poe task sets PYTHONPATH=src
-# so `valkyrja.template` is importable.
+# so `valkyrja.forseti` is importable.
 [tool.importlinter]
-root_packages = ["valkyrja.template"]
+root_packages = ["valkyrja.forseti"]
 include_external_packages = true
 
-# Sindri is a build tool and never a runtime dependency of the template.
+# Sindri is a build tool and never a runtime dependency of the harness.
 [[tool.importlinter.contracts]]
-name = "The template does not import sindri"
+name = "The harness does not import sindri"
 type = "forbidden"
-source_modules = ["valkyrja.template"]
+source_modules = ["valkyrja.forseti"]
 forbidden_modules = ["sindri"]
