@@ -7,7 +7,7 @@
 #
 
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, cast
 
@@ -53,6 +53,13 @@ def test_an_error_that_a_library_catches_belongs_to_the_caller_of_the_library() 
 
     assert trees.get_raised_by_tests(library()) is True
     assert trees.get_raised_by_tests(source()) is False
+
+
+def test_an_error_that_a_suspended_generator_caught_has_no_caller() -> None:
+    code = "def call():\n try:\n  1 / 0\n except Exception as error:\n  yield error"
+    generator = cast("Iterator[BaseException]", get_function(Path("/library.py"), code)())
+
+    assert CodeTrees(SOURCE, [TESTS]).get_raised_by_tests(next(generator)) is None
 
 
 def test_an_error_that_nothing_raised_belongs_to_no_tree() -> None:
