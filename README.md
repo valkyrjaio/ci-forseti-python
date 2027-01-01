@@ -52,6 +52,20 @@ for case in loader.get_cases("container.manager.child-container.get-service"):
     ...  # case.input, and one of case.expect, case.throws and case.fails
 ```
 
+`VectorInput` reads each value of an input as the type that the test needs. A
+value of another type is a defect of the test, so a vector that changes its
+shape never passes by accident:
+
+```python
+from valkyrja.forseti.vector.vector_input import VectorInput
+
+case_input = VectorInput.map(case.input)
+
+path = VectorInput.string(case_input.get("path"))
+length = VectorInput.optional(case_input.get("length"), VectorInput.integer)
+mode = VectorInput.name(case_input.get("mode"), {"READ": Mode.READ, "WRITE": Mode.WRITE})
+```
+
 `VectorParity` checks the repository itself. Each check gives an `Outcome`, and
 it raises nothing for a check that does not pass:
 
