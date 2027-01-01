@@ -93,7 +93,7 @@ class VectorFileFactory:
         fails = cls._get_fails(operation, case_id, case)
 
         return VectorCase(
-            id=case_id,
+            case_id=case_id,
             component=operation.partition(".")[0],
             input=case.get("input"),
             expect=case.get("expect"),

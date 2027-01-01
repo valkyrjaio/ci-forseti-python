@@ -61,7 +61,7 @@ def project(case: VectorCase, checkout: Path, copies: list[str]) -> dict[str, ob
         outcome["message"] = case.message
 
     return {
-        "id": case.id,
+        "id": case.case_id,
         "component": case.component,
         "input": name_copies(case.input, checkout / "component" / case.component / "fixtures", copies),
         **outcome,

@@ -14,7 +14,7 @@ from valkyrja.forseti.vector.enum.comparison import Comparison
 
 @dataclass(frozen=True)
 class VectorCase:
-    id: str
+    case_id: str
     component: str
     input: object
     # The case states a result only when `throws` is None and `fails` is False.

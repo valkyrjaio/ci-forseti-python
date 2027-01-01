@@ -20,7 +20,7 @@ def test_a_file_of_every_port() -> None:
     file = VectorFileFactory.from_map("a.b.c", {"operation": "a.b.c", "returns": "any", "cases": cases}, True)
 
     assert file.adapter is None
-    assert [case.id for case in file.cases] == ["1", "b"]
+    assert [case.case_id for case in file.cases] == ["1", "b"]
     assert file.cases[0].component == "a"
     assert file.cases[0].compare is Comparison.EXACT
     assert file.cases[0].declared
