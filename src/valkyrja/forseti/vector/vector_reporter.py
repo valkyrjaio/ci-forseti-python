@@ -41,5 +41,5 @@ class VectorReporter:
             case OutcomeStatus.GAP | OutcomeStatus.SKIP:
                 pytest.skip(outcome.message)
             case _:
-                # The traceback shows the harness only, and the message says what went wrong.
+                # A traceback would not show where the case went wrong, because the runner caught the throwable.
                 pytest.fail(outcome.message, pytrace=False)
