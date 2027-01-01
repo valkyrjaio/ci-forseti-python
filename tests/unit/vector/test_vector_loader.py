@@ -78,6 +78,36 @@ def test_a_fixture_reference_with_no_path(tmp_path: Path) -> None:
     assert str(raised.value) == 'The fixture `["\u00e9/a.json"]` of the component `mail` is not a file'
 
 
+def test_get_operations_gives_the_operations_of_the_port_in_order(tmp_path: Path) -> None:
+    for name, keys in {"send-all": {}, "send": {}, "smtp": {"adapter": "smtp"}, "log": {"adapter": "log"}}.items():
+        JsonFileFixture.write(
+            tmp_path / f"component/mail/vectors/{name}.json",
+            {"operation": f"mail.{name}", **keys, "cases": [{"id": "a", "expect": 1}]},
+        )
+
+    (tmp_path / "component/mail/vectors/README.md").touch()
+    loader = get_loader(tmp_path, {"components": ["mail"], "adapters": {"mail": ["smtp"]}}, tmp_path)
+
+    assert loader.get_operations("mail") == ["mail.send", "mail.send-all", "mail.smtp"]
+
+
+def test_get_unknown_adapters_gives_the_names_in_order(tmp_path: Path) -> None:
+    loader = get_loader(
+        tmp_path, {"components": [], "adapters": {"sample": ["b", "disk", "a"], "absent": ["c"]}}, VALID
+    )
+
+    assert loader.get_unknown_adapters() == ["absent.c", "sample.a", "sample.b"]
+
+
+def test_get_known_components_gives_only_the_entries_of_the_component_directory(tmp_path: Path) -> None:
+    for path in ("vectors", "component/view/vectors", "component/mail/vectors", "component/bare"):
+        (tmp_path / path).mkdir(parents=True)
+
+    (tmp_path / "component/README.md").touch()
+
+    assert get_loader(tmp_path, {"components": []}, tmp_path).get_known_components() == ["mail", "view"]
+
+
 def test_get_fixture_gives_the_source_of_a_file_or_a_directory(tmp_path: Path) -> None:
     loader = get_loader(tmp_path, {"components": []}, VALID)
     fixtures = VALID / "component/sample/fixtures"

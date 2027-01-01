@@ -28,6 +28,7 @@ def test_every_key() -> None:
     assert manifest.get_declared_components() == ("sample",)
     assert manifest.get_declared_adapters("sample") == ("disk",)
     assert manifest.get_declared_adapters("other") == ()
+    assert manifest.get_components_with_adapters() == ("sample",)
     assert manifest.get_unbuilt_providers() == ("view",)
 
 
@@ -35,6 +36,7 @@ def test_optional_keys() -> None:
     manifest = Manifest(HarnessVectorFixture.get_path("manifests/undeclared-adapter.json"))
 
     assert manifest.get_declared_adapters("sample") == ()
+    assert manifest.get_components_with_adapters() == ()
     assert manifest.get_unbuilt_providers() == ()
 
 

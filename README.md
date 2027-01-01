@@ -52,9 +52,15 @@ for case in loader.get_cases("container.manager.child-container.get-service"):
     ...  # case.input, and one of case.expect, case.throws and case.fails
 ```
 
-`VectorParity` checks that the checkout is at the pinned revision, with no
-local change. It gives an `Outcome`, and it raises nothing for a check that does
-not pass:
+`VectorParity` checks the repository itself. Each check gives an `Outcome`, and
+it raises nothing for a check that does not pass:
+
+- `pinned_revision()`: the checkout is at the pinned revision, with no local
+  change.
+- `known_components()` and `known_adapters()`: Forseti has vectors for each
+  component and each adapter that `parity.json` declares.
+- `consumers()`: the tests use each operation of a component. It takes the
+  operations that the tests use.
 
 ```python
 from pathlib import Path
