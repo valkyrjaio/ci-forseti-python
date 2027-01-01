@@ -276,11 +276,17 @@ def test_a_nested_step_names_its_object_only_when_the_vector_does() -> None:
     assert names == [None, "b"]
 
 
-def test_a_nested_same_step_reads_a_caught_step_as_null() -> None:
+def test_a_nested_same_step_can_name_a_caught_step() -> None:
+    calls: list[str] = []
+
     def call(step: VectorStep) -> None:
+        calls.append(step.call)
+
         if step.catches:
             throw_sample(step)
 
     steps = [{"call": "a", "catches": True}, {"call": "a"}, {"call": "same", "args": [0, 1]}]
 
     VectorRunner(TREES).run_nested_steps(steps, call)
+
+    assert calls == ["a", "a"]
