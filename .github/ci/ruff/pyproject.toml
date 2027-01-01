@@ -1,5 +1,5 @@
 [project]
-name = "valkyrja-template-ci-ruff"
+name = "valkyrja-ci-forseti-ruff"
 version = "0.0.0"
 requires-python = ">=3.14"
 # `valkyrja-ci-ruff` supplies the copyright header text and the command that
