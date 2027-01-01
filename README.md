@@ -96,6 +96,38 @@ into its name.
 - The second argument of the constructor gives the shared names of a throwable,
   where they are not the class name.
 
+`run_steps()` runs the steps of an input and gives the result of each one. Your
+function maps each call to your code, and a call that it does not know is a
+defect of the test:
+
+```python
+from valkyrja.forseti.throwable.exception.vector_defect_exception import VectorDefectException
+from valkyrja.forseti.vector.data.vector_step import VectorStep
+
+counter = Counter()
+
+
+def run_step(step: VectorStep) -> object:
+    match step.call:
+        case "add":
+            counter.add(VectorInput.integer(step.args[0]))
+
+            return None
+        case "total":
+            return counter.get_total()
+        case _:
+            raise VectorDefectException(f"The test maps no call `{step.call}`")
+
+
+outcome = runner.check(
+    case,
+    lambda case_input: runner.run_steps(VectorInput.map(case_input).get("steps"), run_step),
+)
+```
+
+A third argument turns the raw result of a step into neutral data.
+`run_nested_steps()` runs the steps that an argument of a call holds.
+
 `VectorParity` checks the repository itself. Each check gives an `Outcome`, and
 it raises nothing for a check that does not pass:
 

@@ -19,7 +19,10 @@ from valkyrja.forseti.throwable.exception.vector_failure_exception import Vector
 from valkyrja.forseti.vector.code_trees import CodeTrees
 from valkyrja.forseti.vector.data.any_order_list import AnyOrderList
 from valkyrja.forseti.vector.data.vector_case import VectorCase
+from valkyrja.forseti.vector.data.vector_step import VectorStep
 from valkyrja.forseti.vector.enum.comparison import Comparison
+from valkyrja.forseti.vector.factory.vector_step_factory import VectorStepFactory
+from valkyrja.forseti.vector.vector_input import VectorInput
 
 
 class VectorRunner:
@@ -49,6 +52,81 @@ class VectorRunner:
             OutcomeStatus.GAP,
             f"Gap: parity.json does not declare the component `{case.component}`. {outcome.message}",
         )
+
+    def run_steps(
+        self,
+        steps: object,
+        call: Callable[[VectorStep], object],
+        project: Callable[[VectorStep, object], object] | None = None,
+    ) -> list[object]:
+        """Run the steps of an input in order, and get the result of each step as neutral data."""
+        created = VectorStepFactory.from_input(steps, "parent")
+        raw: list[object] = []
+        results: list[object] = []
+
+        for index, step in enumerate(created):
+            try:
+                result = self._run_step(step, raw, call)
+                results.append(self._project_step(step, result, project))
+            except Exception as throwable:
+                is_final = self._is_final(throwable)
+
+                if step.catches and not is_final:
+                    result = None
+                    results.append(self._get_name(throwable))
+                elif is_final or index == len(created) - 1:
+                    raise
+                else:
+                    raise VectorFailureException(
+                        f"Step {index} `{step.call}` threw before the last step: {self._describe(throwable)}"
+                    ) from throwable
+
+            raw.append(result)
+
+        return results
+
+    def run_nested_steps(self, steps: object, call: Callable[[VectorStep], object]) -> None:
+        """Run a list of steps inside a call, such as the steps of a factory."""
+        raw: list[object] = []
+
+        for step in VectorStepFactory.from_input(steps, None):
+            try:
+                result = self._run_step(step, raw, call)
+            except Exception as throwable:
+                if not step.catches or self._is_final(throwable):
+                    raise
+
+                result = None
+
+            raw.append(result)
+
+    def _run_step(self, step: VectorStep, raw: list[object], call: Callable[[VectorStep], object]) -> object:
+        """Run one step, and get its raw result."""
+        if step.call == "same":
+            result: object = self._get_earlier_result(step, 0, raw) is self._get_earlier_result(step, 1, raw)
+        else:
+            result = call(step)
+
+        return None if step.catches else result
+
+    def _project_step(
+        self, step: VectorStep, result: object, project: Callable[[VectorStep, object], object] | None
+    ) -> object:
+        return result if project is None or step.catches or step.call == "same" else project(step, result)
+
+    def _get_earlier_result(self, step: VectorStep, argument: int, raw: list[object]) -> object:
+        """Get the raw result of the earlier step that an argument of `same` names."""
+        index = VectorInput.integer(step.args[argument] if argument < len(step.args) else None)
+
+        # A negative index counts from the end of a list in Python.
+        if index not in range(len(raw)):
+            raise VectorDefectException(f"The step `same` names the step {index}, which did not run yet")
+
+        return raw[index]
+
+    def _is_final(self, throwable: Exception) -> bool:
+        """Check whether a throwable leaves the steps unchanged, because it is no result of the operation."""
+        return self._get_defect(throwable) is not None or self._get_failure_of_throwable(throwable) is not None
 
     def _get_outcome(self, case: VectorCase, consumer: Callable[[object], object]) -> Outcome:
         try:

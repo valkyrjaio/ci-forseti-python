@@ -17,9 +17,12 @@ from tests.fixtures.source.sample_error_fixture import SampleErrorFixture
 from tests.fixtures.source.sample_first_exception_fixture import SampleFirstExceptionFixture
 from valkyrja.forseti.outcome.data.outcome import Outcome
 from valkyrja.forseti.outcome.enum.outcome_status import OutcomeStatus
+from valkyrja.forseti.throwable.exception.vector_defect_exception import VectorDefectException
+from valkyrja.forseti.throwable.exception.vector_failure_exception import VectorFailureException
 from valkyrja.forseti.vector.code_trees import CodeTrees
 from valkyrja.forseti.vector.data.any_order_list import AnyOrderList
 from valkyrja.forseti.vector.data.vector_case import VectorCase
+from valkyrja.forseti.vector.data.vector_step import VectorStep
 from valkyrja.forseti.vector.enum.comparison import Comparison
 from valkyrja.forseti.vector.vector_runner import VectorRunner
 
@@ -206,3 +209,84 @@ def test_only_a_list_has_no_order() -> None:
     assert VectorRunner.any_order([1, 2]) == AnyOrderList([1, 2])
     assert VectorRunner.any_order({"a": 1}) == {"a": 1}
     assert VectorRunner.any_order(None) is None
+
+
+def test_the_steps_need_no_projection() -> None:
+    steps = [{"call": "a"}, {"call": "same", "args": [0, 0]}, {"call": "same", "args": [0, 0], "catches": True}]
+
+    assert VectorRunner(TREES).run_steps(steps, lambda _: 1) == [1, True, None]
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        pytest.param([0], "The test reads an integer, and the vector holds null", id="one-argument"),
+        pytest.param([0, 1], "The step `same` names the step 1, which did not run yet", id="a-later-step"),
+        pytest.param([-1, 0], "The step `same` names the step -1, which did not run yet", id="a-negative-index"),
+    ],
+)
+def test_a_same_step_names_two_earlier_steps(args: list[object], message: str) -> None:
+    with pytest.raises(VectorDefectException) as raised:
+        VectorRunner(TREES).run_steps([{"call": "a"}, {"call": "same", "args": args}], lambda _: 1)
+
+    assert str(raised.value) == message
+
+
+def test_a_step_runs_on_the_parent_unless_it_names_an_object() -> None:
+    steps = [{"call": "a"}, {"call": "a", "on": "b"}]
+
+    assert VectorRunner(TREES).run_steps(steps, lambda step: step.on) == ["parent", "b"]
+
+
+def test_the_result_of_a_same_step_has_no_projection() -> None:
+    steps = [{"call": "a"}, {"call": "same", "args": [0, 0]}]
+
+    assert VectorRunner(TREES).run_steps(steps, lambda _: 1, lambda step, result: "b") == ["b", True]
+
+
+def test_a_step_that_throws_before_the_last_one_names_the_throwable() -> None:
+    with pytest.raises(VectorFailureException) as raised:
+        VectorRunner(TREES).run_steps([{"call": "b"}, {"call": "b"}], throw_sample)
+
+    assert str(raised.value) == "Step 0 `b` threw before the last step: `SampleFirstExceptionFixture`: a"
+
+
+def test_a_missing_operation_leaves_the_steps_unchanged() -> None:
+    with pytest.raises(VectorFailureException) as raised:
+        VectorRunner(TREES).run_steps([{"call": "a"}, {"call": "a"}], report_missing_class)
+
+    assert str(raised.value) == "This port does not implement the operation: no class"
+
+
+def test_a_nested_step_does_not_catch_a_defect() -> None:
+    def call(step: VectorStep) -> None:
+        raise VectorDefectException(f"The test maps no call `{step.call}`")
+
+    with pytest.raises(VectorDefectException) as raised:
+        VectorRunner(TREES).run_nested_steps([{"call": "a", "catches": True}], call)
+
+    assert str(raised.value) == "The test maps no call `a`"
+
+
+def test_a_nested_step_names_its_object_only_when_the_vector_does() -> None:
+    names: list[str | None] = []
+
+    VectorRunner(TREES).run_nested_steps([{"call": "a"}, {"call": "a", "on": "b"}], lambda step: names.append(step.on))
+
+    assert names == [None, "b"]
+
+
+def test_a_nested_same_step_can_name_a_caught_step() -> None:
+    calls: list[str] = []
+
+    def call(step: VectorStep) -> None:
+        calls.append(step.call)
+
+        if step.catches:
+            throw_sample(step)
+
+    steps = [{"call": "a", "catches": True}, {"call": "a"}, {"call": "same", "args": [0, 1]}]
+
+    VectorRunner(TREES).run_nested_steps(steps, call)
+
+    assert calls == ["a", "a"]
