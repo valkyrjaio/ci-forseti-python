@@ -21,13 +21,47 @@ vectors.
 uv add --dev valkyrja-ci-forseti
 ```
 
+## Usage
+
+A repository that runs the vectors has a `parity.json` at its root. The file
+pins a revision of Forseti, and it declares the components that must pass:
+
+```json
+{
+  "vectors": "0123456789abcdef0123456789abcdef01234567",
+  "components": ["container"]
+}
+```
+
+`VALKYRJA_VECTORS_PATH` names a checkout of Forseti at that revision. The
+package reads the checkout, and it never downloads one.
+
+`VectorLoader` gives the cases of one operation. A map whose only key is
+`fixture` becomes the path of a copy, so a test can change the file:
+
+```python
+from pathlib import Path
+
+from valkyrja.forseti.checkout.checkout import Checkout
+from valkyrja.forseti.manifest.manifest import Manifest
+from valkyrja.forseti.vector.vector_loader import VectorLoader
+
+loader = VectorLoader(Checkout.from_environment(), Manifest(Path("parity.json")))
+
+for case in loader.get_cases("container.manager.child-container.get-service"):
+    ...  # case.input, and one of case.expect, case.throws and case.fails
+```
+
+A `VectorDefectException` reports a manifest, a checkout or a vector file that
+is not valid. [`TEST_VECTOR_HARNESS.md`][harness url] holds the full rules.
+
 ## Running the CI Tools
 
 Each tool has its own directory in `.github/ci/`, and the root [poe][poe url] tasks run
 them:
 
 ```sh
-uv run poe ci                # run every check
+uv run poe ci                # run every check; the tests need VALKYRJA_VECTORS_PATH
 uv run poe ruff-format       # format the code
 uv run poe pytest-coverage   # run the tests with their coverage
 ```
@@ -59,6 +93,7 @@ This package is open-source software licensed under the
 [MIT license][MIT license url]. See [`LICENSE.md`](./LICENSE.md).
 
 [forseti url]: https://github.com/valkyrjaio/forseti
+[harness url]: https://github.com/valkyrjaio/architecture/blob/master/convention/TEST_VECTOR_HARNESS.md
 [poe url]: https://poethepoet.natn.io/
 [vocabulary url]: https://github.com/valkyrjaio/.github/blob/26.x/VOCABULARY.md
 [contributing url]: https://github.com/valkyrjaio/.github/blob/26.x/CONTRIBUTING.md
