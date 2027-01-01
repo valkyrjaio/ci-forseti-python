@@ -9,7 +9,7 @@ authors = [{ name = "Melech Mizrachi", email = "melechmizrachi@gmail.com" }]
 keywords = ["forseti", "test-vectors", "valkyrja"]
 requires-python = ">=3.14"
 # The framework uses this package, so this package never needs the framework.
-dependencies = []
+dependencies = ["pytest>=9.2.0,<10"]
 
 [project.urls]
 Homepage = "https://valkyrja.io"
