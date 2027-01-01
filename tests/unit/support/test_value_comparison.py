@@ -8,10 +8,11 @@
 
 import math
 from collections import OrderedDict
-from enum import IntEnum, StrEnum
+from enum import IntEnum
 
 import pytest
 
+from tests.fixtures.text_fixture import TextFixture
 from valkyrja.forseti.support.value_comparison import ValueComparison
 from valkyrja.forseti.vector.data.any_order_list import AnyOrderList
 
@@ -22,12 +23,6 @@ class NumberFixture(IntEnum):
     """An enum whose cases are numbers."""
 
     ONE = 1
-
-
-class TextFixture(StrEnum):
-    """An enum whose cases are texts."""
-
-    A = "a"
 
 
 @pytest.mark.parametrize(
@@ -66,6 +61,7 @@ def test_equal_values(expected: object, actual: object) -> None:
         pytest.param({}, [1], id="an-empty-map-and-a-list"),
         pytest.param({"null": 1}, {None: 1}, id="a-key-that-is-no-text"),
         pytest.param({"a": 1}, {TextFixture.A: 1}, id="a-key-that-is-an-enum-case"),
+        pytest.param({"1": 1}, {NumberFixture.ONE: 1}, id="a-key-that-is-a-number-enum-case"),
         pytest.param({"a": 1}, OrderedDict(a=1), id="a-map-and-another-class-of-map"),
         pytest.param(1, "1", id="a-number-and-its-text"),
         pytest.param(1, True, id="a-number-and-a-boolean"),
@@ -113,6 +109,12 @@ def test_other_values(expected: object, actual: object) -> None:
 )
 def test_a_subset_keeps_the_listed_keys_only(expected: object, actual: object, subset: object) -> None:
     assert ValueComparison.get_subset(expected, actual) == subset
+
+
+def test_a_subset_keeps_another_class_of_map_as_it_is() -> None:
+    actual = OrderedDict(a=1, b=2)
+
+    assert ValueComparison.get_subset({"a": 1}, actual) is actual
 
 
 def test_the_comparison_keeps_a_marked_list() -> None:

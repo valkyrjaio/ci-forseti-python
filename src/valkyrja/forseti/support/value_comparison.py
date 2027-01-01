@@ -64,15 +64,13 @@ class ValueComparison:
 
     @classmethod
     def _is_equal_in_any_order(cls, expected: object, actual: list[object]) -> bool:
-        """Check that a list holds each expected element as often as the expected list does.
-
-        Each expected element takes the first equal one, so a projection marks each list inside a marked list, or none.
-        """
+        """Check that a list holds each expected element as often as the expected list does."""
         if type(expected) is not list:
             return cls.is_equal(expected, actual)
 
         remaining = list(actual)
 
+        # The first equal element is the right one only where each list inside a marked list is marked, or none is
         for element in expected:
             index = next((index for index, item in enumerate(remaining) if cls.is_equal(element, item)), None)
 

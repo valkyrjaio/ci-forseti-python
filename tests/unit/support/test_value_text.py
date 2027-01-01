@@ -8,18 +8,12 @@
 
 import math
 from collections import OrderedDict
-from enum import StrEnum
 
 import pytest
 
+from tests.fixtures.text_fixture import TextFixture
 from valkyrja.forseti.support.value_text import ValueText
 from valkyrja.forseti.vector.data.any_order_list import AnyOrderList
-
-
-class TextFixture(StrEnum):
-    """An enum whose cases are texts."""
-
-    A = "a"
 
 
 @pytest.mark.parametrize(

@@ -24,7 +24,7 @@ class ValueText:
             return f"[{','.join(cls.from_value(item) for item in value)}]"
 
         if type(value) is dict:
-            entries = sorted((cls.from_key(key), cls.from_value(item)) for key, item in value.items())
+            entries = sorted((cls._from_key(key), cls.from_value(item)) for key, item in value.items())
 
             return f"{{{','.join(f'{cls._from_scalar(key)}:{item}' for key, item in entries)}}}"
 
@@ -34,7 +34,7 @@ class ValueText:
         return f"<{type(value).__name__}>"
 
     @classmethod
-    def from_key(cls, key: object) -> str:
+    def _from_key(cls, key: object) -> str:
         """Write the key of a map as its text."""
         if type(key) is str:
             return key
