@@ -7,7 +7,7 @@
 #
 
 import traceback
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from valkyrja.forseti.throwable.exception.vector_defect_exception import VectorDefectException
@@ -21,10 +21,7 @@ class CodeTrees:
 
     def is_raised_by_tests(self, error: BaseException) -> bool | None:
         """Check whether the tests raised an error, or get None when no frame is in a tree."""
-        # The last frame of a traceback is the one that raised the error.
-        for frame, _ in reversed(list(traceback.walk_tb(error.__traceback__))):
-            file = Path(frame.f_code.co_filename).resolve()
-
+        for file in self._get_files(error):
             if self._is_in(file, self._harness):
                 continue
 
@@ -35,6 +32,20 @@ class CodeTrees:
                 return False
 
         return None
+
+    def _get_files(self, error: BaseException) -> Iterator[Path]:
+        """Get the file of each frame of the stack, from the frame that raised the error outward."""
+        if error.__traceback__ is None:
+            return
+
+        # A traceback ends at the frame that caught the error, so the callers of that frame follow.
+        frames = [frame for frame, _ in traceback.walk_tb(error.__traceback__)]
+        callers = [frame for frame, _ in traceback.walk_stack(frames[0].f_back)] if frames[0].f_back else []
+
+        for frame in [*reversed(frames), *callers]:
+            # A frozen module of Python has a name such as `<frozen os>`, which is no file.
+            if not frame.f_code.co_filename.startswith("<"):
+                yield Path(frame.f_code.co_filename).resolve()
 
     def _get_directory(self, directory: Path) -> Path:
         # A wrong directory could turn a defect of the test into a result of the port.

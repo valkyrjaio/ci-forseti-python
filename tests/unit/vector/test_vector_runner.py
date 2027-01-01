@@ -6,7 +6,8 @@
 # Released under the MIT License. See LICENSE.md for details.
 #
 
-from collections.abc import Callable, Sequence
+import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,34 @@ def hide_native(value: object) -> None:
         raise SampleFirstExceptionFixture from None
 
 
+def replace_two(value: object) -> None:
+    try:
+        raise RuntimeError("a")
+    except RuntimeError:
+        raise SampleFirstExceptionFixture from SampleFirstExceptionFixture("b")
+
+
+def decode_invalid_json(value: object) -> None:
+    json.loads("")
+
+
+def fail_assertion(value: object) -> None:
+    raise AssertionError("a")
+
+
+def raise_from_itself(value: object) -> None:
+    error = SampleFirstExceptionFixture("a")
+
+    raise error from error
+
+
+def report_missing_class(value: object) -> None:
+    try:
+        raise ImportError("a")
+    except ImportError:
+        VectorRunner.unsupported("no class")
+
+
 DEFECT = Outcome(OutcomeStatus.DEFECT, "The test itself failed, not the operation: a")
 
 
@@ -92,10 +121,31 @@ DEFECT = Outcome(OutcomeStatus.DEFECT, "The test itself failed, not the operatio
         pytest.param(None, wrap_twice, "SampleFirstExceptionFixture", DEFECT, id="a-defect-that-two-throwables-wrap"),
         pytest.param(None, replace_native, "SampleFirstExceptionFixture", DEFECT, id="a-defect-that-a-raise-replaces"),
         pytest.param(None, hide_native, "SampleFirstExceptionFixture", DEFECT, id="a-defect-that-a-raise-hides"),
+        pytest.param(None, replace_two, "SampleFirstExceptionFixture", DEFECT, id="a-defect-beside-another-cause"),
+        pytest.param(
+            None,
+            decode_invalid_json,
+            "JSONDecodeError",
+            Outcome(
+                OutcomeStatus.DEFECT,
+                "The test itself failed, not the operation: Expecting value: line 1 column 1 (char 0)",
+            ),
+            id="an-error-of-a-module-in-a-package",
+        ),
+        pytest.param(
+            None, raise_from_itself, "SampleFirstExceptionFixture", Outcome(OutcomeStatus.PASS), id="its-own-cause"
+        ),
+        pytest.param(
+            None,
+            report_missing_class,
+            None,
+            Outcome(OutcomeStatus.FAILURE, "This port does not implement the operation: no class"),
+            id="a-missing-operation-in-an-except-block",
+        ),
     ],
 )
 def test_the_outcome_of_a_throwable(
-    names: Callable[[Exception], Sequence[str]] | None,
+    names: Callable[[Exception], list[str]] | None,
     consumer: Callable[[object], object],
     throws: str | None,
     expected: Outcome,
@@ -103,6 +153,12 @@ def test_the_outcome_of_a_throwable(
     case = VectorCase("a", "sample", None, None, throws, False, None, Comparison.EXACT, True)
 
     assert VectorRunner(TREES, names).check(case, consumer) == expected
+
+
+def test_a_failed_assertion_is_a_defect_wherever_it_is_raised() -> None:
+    case = VectorCase("a", "sample", None, None, "AssertionError", False, None, Comparison.EXACT, True)
+
+    assert VectorRunner(CodeTrees(TESTS, [])).check(case, fail_assertion) == DEFECT
 
 
 def test_an_interrupt_leaves_the_runner() -> None:

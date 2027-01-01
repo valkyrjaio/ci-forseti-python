@@ -7,7 +7,7 @@
 #
 
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from typing import NoReturn
 
 from valkyrja.forseti.outcome.data.outcome import Outcome
@@ -23,7 +23,7 @@ from valkyrja.forseti.vector.enum.comparison import Comparison
 
 
 class VectorRunner:
-    def __init__(self, trees: CodeTrees, names: Callable[[Exception], Sequence[str]] | None = None) -> None:
+    def __init__(self, trees: CodeTrees, names: Callable[[Exception], list[str]] | None = None) -> None:
         self._trees = trees
         # Gives the shared names of a throwable, the outermost first, or None for the class name.
         self._names = names
@@ -136,12 +136,22 @@ class VectorRunner:
     def _get_chain(self, throwable: Exception) -> list[BaseException]:
         """Get a throwable and each of its causes, the outermost first."""
         chain: list[BaseException] = []
-        cause: BaseException | None = throwable
+        causes: list[BaseException | None] = [throwable]
 
-        while cause is not None:
+        while causes:
+            cause = causes.pop(0)
+
+            # An error can be its own cause.
+            if cause is None or cause in chain:
+                continue
+
             chain.append(cause)
-            # An `except` block that raises another error with no `from` keeps the first one as the context.
-            cause = cause.__cause__ or cause.__context__
+            causes.append(cause.__cause__)
+
+            # Python links each error that an `except` block raises to the error that the block caught. A test reports
+            # a missing operation from such a block, and the caught error is no defect then.
+            if not isinstance(cause, VectorFailureException):
+                causes.append(cause.__context__)
 
         return chain
 
@@ -153,7 +163,7 @@ class VectorRunner:
         """Get the outermost shared name of a throwable, or its class name where it has none."""
         return next(iter(self._get_names(throwable)), type(throwable).__name__)
 
-    def _get_names(self, throwable: Exception) -> Sequence[str]:
+    def _get_names(self, throwable: Exception) -> list[str]:
         """Get the shared names of a throwable, the outermost first."""
         return [type(throwable).__name__] if self._names is None else self._names(throwable)
 

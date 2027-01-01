@@ -67,7 +67,7 @@ mode = VectorInput.name(case_input.get("mode"), {"READ": Mode.READ, "WRITE": Mod
 ```
 
 `VectorRunner` runs one case. It gives the input to your consumer, compares the
-result with the case, and gives an `Outcome`. It raises nothing for a case that
+result with the case, and gives an `Outcome`. It raises no error for a case that
 does not pass:
 
 ```python

@@ -6,6 +6,8 @@
 # Released under the MIT License. See LICENSE.md for details.
 #
 
+import os
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -38,6 +40,30 @@ def test_an_error_of_the_standard_library_belongs_to_its_caller() -> None:
         Path("a").relative_to("b")
 
     assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(error.value) is True
+
+
+def test_an_error_that_a_library_catches_belongs_to_the_caller_of_the_library() -> None:
+    library: dict[str, Callable[[], BaseException]] = {}
+    exec(
+        compile("def catch():\n try:\n  1 / 0\n except Exception as error:\n  return error", "/lib.py", "exec"), library
+    )
+
+    error = library["catch"]()
+
+    assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(error) is True
+
+
+def test_an_error_that_nothing_raised_belongs_to_no_tree() -> None:
+    assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(RuntimeError()) is None
+
+
+def test_a_frozen_module_is_in_no_tree(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(SOURCE)
+
+    with pytest.raises(KeyError) as raised:
+        os.environ["ABSENT_VARIABLE"]
+
+    assert CodeTrees(SOURCE, [TESTS]).is_raised_by_tests(raised.value) is True
 
 
 def test_a_directory_that_does_not_exist_is_a_defect() -> None:
