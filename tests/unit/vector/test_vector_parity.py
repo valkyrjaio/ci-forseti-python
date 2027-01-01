@@ -29,7 +29,7 @@ def test_a_broken_manifest_is_a_defect_for_a_plain_copy_too(tmp_path: Path) -> N
 def test_the_process_says_whether_the_check_runs_in_ci(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     parity = VectorParity(Checkout(tmp_path), Manifest(HarnessVectorFixture.get_path("manifests/declared.json")))
 
-    monkeypatch.setenv("CI", "true")
+    monkeypatch.setenv("CI", "1")
     assert parity.pinned_revision().status is OutcomeStatus.FAILURE
 
     monkeypatch.delenv("CI")

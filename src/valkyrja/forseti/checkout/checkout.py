@@ -72,7 +72,8 @@ class Checkout:
         return sorted(os.fsdecode(entry[3:]) for entry in status.stdout.split(b"\0")[:-1])
 
     def _is_path(self, output: bytes) -> bool:
-        return Path(os.fsdecode(output.removesuffix(b"\n"))).resolve() == self._path.resolve()
+        # Two spellings can name one directory, such as on a disk that ignores the case of a letter.
+        return self._path.samefile(os.fsdecode(output.removesuffix(b"\n")))
 
     def _run_git(self, arguments: list[str], message: str) -> subprocess.CompletedProcess[bytes]:
         environment = os.environ if self._environment is None else self._environment

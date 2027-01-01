@@ -53,6 +53,45 @@ def test_from_environment_gives_the_environment_to_git(tmp_path: Path) -> None:
     assert Checkout.from_environment(environment).get_revision() is None
 
 
+@pytest.mark.parametrize("environment", [{}, {"GIT_INDEX_FILE": "/nonexistent/index", "GIT_WORK_TREE": "/"}])
+def test_git_gets_only_the_given_environment_with_no_git_variable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, environment: dict[str, str]
+) -> None:
+    repository = GitRepositoryFixture(tmp_path)
+    repository.initialize()
+    revision = repository.commit()
+    # A process environment that reaches git makes this configuration stop it.
+    (tmp_path / ".gitconfig").write_text("[")
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    checkout = Checkout(repository.root, environment)
+
+    assert checkout.get_revision() == revision
+    assert checkout.get_changes() == []
+
+
+def test_a_plain_copy_in_the_working_directory_has_no_revision(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    assert Checkout(tmp_path).get_revision() is None
+
+
+def test_two_spellings_of_one_directory_are_one_checkout(tmp_path: Path) -> None:
+    repository = GitRepositoryFixture(tmp_path)
+    repository.initialize()
+    revision = repository.commit()
+    spelling = tmp_path / "REPOSITORY"
+
+    if not spelling.exists():
+        pytest.skip("This disk tells the two spellings apart.")
+
+    assert Checkout(spelling, repository.get_environment()).get_revision() == revision
+
+
+def test_a_missing_directory_has_no_revision(tmp_path: Path) -> None:
+    assert Checkout(tmp_path / "absent").get_revision() is None
+
+
 def test_changes_are_in_order_and_hold_the_whole_path(tmp_path: Path) -> None:
     repository = GitRepositoryFixture(tmp_path)
     repository.initialize()
