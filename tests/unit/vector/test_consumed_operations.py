@@ -77,8 +77,15 @@ def test_a_missing_tree_is_a_defect(tmp_path: Path) -> None:
     assert str(raised.value) == f"Cannot read `{tmp_path}/absent`: it is not a readable directory"
 
 
-def test_a_file_that_is_not_python_is_a_defect(tmp_path: Path) -> None:
-    (tmp_path / "test_a.py").write_text("get_cases(")
+def test_a_file_can_declare_its_encoding(tmp_path: Path) -> None:
+    (tmp_path / "test_a.py").write_bytes(b"# coding: latin-1\n# \xe9\nget_cases('mail.send')\n")
+
+    assert create_parity().get_consumed_operations(tmp_path) == ["mail.send"]
+
+
+@pytest.mark.parametrize("content", [b"get_cases(", b"# \xe9\n"], ids=["a-call-with-no-end", "no-utf-8"])
+def test_a_file_that_is_not_python_is_a_defect(tmp_path: Path, content: bytes) -> None:
+    (tmp_path / "test_a.py").write_bytes(content)
 
     with pytest.raises(VectorDefectException) as raised:
         create_parity().get_consumed_operations(tmp_path)
