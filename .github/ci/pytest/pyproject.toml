@@ -3,7 +3,7 @@ name = "valkyrja-ci-forseti-pytest"
 version = "0.0.0"
 requires-python = ">=3.14"
 # A test builds the wheel, and hatchling is the build backend of this package.
-dependencies = ["pytest>=9.2.0,<10", "pytest-cov>=7.1.0,<8", "coverage>=7.18.1,<8", "hatchling>=1.30,<2"]
+dependencies = ["pytest>=9.2.0,<10", "pytest-cov>=7.1.0,<8", "coverage>=7.18.1,<8", "hatchling>=1.33.0,<2"]
 
 [tool.uv]
 # Environment-only project: install the tools, never build this directory.
