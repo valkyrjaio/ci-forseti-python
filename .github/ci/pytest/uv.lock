@@ -211,7 +211,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "coverage", specifier = ">=7.18.1,<8" },
-    { name = "hatchling", specifier = ">=1.30,<2" },
+    { name = "hatchling", specifier = ">=1.33.0,<2" },
     { name = "pytest", specifier = ">=9.2.0,<10" },
     { name = "pytest-cov", specifier = ">=7.1.0,<8" },
 ]
